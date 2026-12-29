@@ -57,7 +57,7 @@ export function QRangePanel() {
       />
       <StudioSlider label="Bus glue" value={q.glue} onChange={(v) => update({ glue: v })} />
       <StudioSlider
-        label="True-peak ceiling"
+        label="Output ceiling"
         value={q.ceiling}
         min={-3}
         max={0}

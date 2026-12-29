@@ -98,7 +98,7 @@ export function BuddyLiveChatProduction() {
           logical,
           "",
           clone
-            ? { ref_audio: reference, ref_text: "", target_text: text, language: "English", use_xvector_only: true, model_size: "1.7B" }
+            ? { ref_audio: reference, ref_text: localStorage.getItem("lrbgs-buddy-voice-ref-text") || "", target_text: text, language: "English", use_xvector_only: !(localStorage.getItem("lrbgs-buddy-voice-ref-text") || "").trim(), model_size: "1.7B" }
             : { text, language: "English", speaker: localStorage.getItem("lrbgs-buddy-voice-preset") || "Ryan", instruct: "Natural, warm, conversational delivery. Speak like a real creative partner, with varied pacing and pauses." },
           setStatus,
         ),

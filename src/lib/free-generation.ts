@@ -24,7 +24,8 @@ export async function runFreeMedia(
     try {
       const result = await runGradio(logical, "", input, onStatus);
       const space = lastSuccessfulFreeSpace(logical, DEFAULT_SPACES[logical]);
-      const url = freeArtifactUrl(result, space);
+      const artifact = logical === "voiceSwap" && space === "Plachta/Seed-VC" && Array.isArray(result) && result.length > 1 ? result[1] : result;
+      const url = freeArtifactUrl(artifact, space);
       if (url) return { result, url, space };
       const providerId = `${logical}:${space}`;
       markProviderFailure(providerId, new Error("Provider returned no usable media artifact."));

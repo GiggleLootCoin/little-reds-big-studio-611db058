@@ -201,9 +201,7 @@ export function BuddyLiveChatProduction() {
         void (async () => {
           setStatus("Buddy is understanding you…");
           try {
-            let text = "";
-            try { text = textOf(await timeout(runLocalSpeechToText(blob), STT_TIMEOUT, "local Whisper timed out")); } catch { /* remote below */ }
-            if (!text) text = textOf(await timeout(runGradio("speechToText", "", { audio: blob }, setStatus), STT_TIMEOUT, "free speech recognition timed out"));
+            const text = textOf(await timeout(runLocalSpeechToText(blob), STT_TIMEOUT, "Buddy's speech recognition timed out"));
             if (!text) throw new Error("I didn't catch that. Try speaking again.");
             await answer(text, true);
           } catch (error) {

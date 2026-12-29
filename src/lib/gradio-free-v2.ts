@@ -120,9 +120,10 @@ function aliases(name: string) {
     image: ["image", "inputimage", "sourceimage", "imagefile", "input", "filepath", "file"],
     input: ["input", "image", "audio", "video", "file"],
     video: ["video", "inputvideo", "sourcevideo", "videofile", "filepath", "file"],
-    refaudio: ["refaudio", "referenceaudio", "targetaudio", "audio", "filepath", "file"],
-    referenceaudio: ["referenceaudio", "refaudio", "targetaudio", "audio", "filepath", "file"],
-    sourceaudio: ["sourceaudio", "audio", "inputaudio", "filepath", "file"],
+    refaudio: ["refaudio", "referenceaudio", "referenceaudiopath", "targetaudio", "targetaudiopath", "audio", "filepath", "file"],
+    referenceaudio: ["referenceaudio", "referenceaudiopath", "refaudio", "targetaudio", "targetaudiopath", "audio", "filepath", "file"],
+    sourceaudio: ["sourceaudio", "sourceaudiopath", "audio", "inputaudio", "filepath", "file"],
+    targetaudio: ["targetaudio", "targetaudiopath", "referenceaudio", "referenceaudiopath", "refaudio", "audio", "filepath", "file"],
     audioprompt: ["audioprompt", "audio_prompt", "prompt", "text"],
     duration: ["duration", "audioduration", "seconds", "durationseconds"],
   };

@@ -11,7 +11,9 @@ function fileUrl(file: Blob | File | null) {
   return file ? URL.createObjectURL(file) : null;
 }
 function artifactFor(logical: string, fallback: string, value: unknown) {
-  return freeArtifactUrl(value, lastSuccessfulFreeSpace(logical, fallback));
+  const space = lastSuccessfulFreeSpace(logical, fallback);
+  const artifact = logical === "voiceSwap" && space === "Plachta/Seed-VC" && Array.isArray(value) && value.length > 1 ? value[1] : value;
+  return freeArtifactUrl(artifact, space);
 }
 async function swapAndMix(
   sourceVocals: unknown,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LoaderCircle, Mic2, Play, Save, Sparkles } from "lucide-react";
 import { FREE_SPACE_IDS, runGradio } from "@/lib/gradio-free";
 import { freeArtifactUrl } from "@/lib/free-artifact";
@@ -66,6 +66,8 @@ export function VoiceLabPanel() {
     "Hello. I'm Buddy, and I'm ready to make something brilliant with you.",
   );
   const [reference, setReference] = useState<File | null>(null);
+  const [referenceText, setReferenceText] = useState("");
+  useEffect(() => { setReferenceText(localStorage.getItem("lrbgs-buddy-voice-ref-text") || ""); }, []);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Choose a voice or upload a voice sample.");
@@ -118,10 +120,10 @@ export function VoiceLabPanel() {
         "/generate_voice_clone",
         {
           ref_audio: reference,
-          ref_text: "",
+          ref_text: referenceText.trim(),
           target_text: text,
           language: "English",
-          use_xvector_only: true,
+          use_xvector_only: !referenceText.trim(),
           model_size: "1.7B",
         },
         setStatus,
@@ -169,6 +171,10 @@ export function VoiceLabPanel() {
         className="w-full rounded-xl border border-border bg-background/60 p-3 text-sm"
         placeholder="What should Buddy say?"
       />
+      <label className="block rounded-xl border border-border bg-background/30 p-3 text-xs text-muted-foreground">
+        <span className="font-semibold text-foreground">Sample transcript (optional, improves cloning)</span>
+        <textarea value={referenceText} onChange={(event) => { setReferenceText(event.target.value); localStorage.setItem("lrbgs-buddy-voice-ref-text", event.target.value); }} rows={2} className="mt-2 w-full rounded-lg border border-border bg-background p-2 text-sm" placeholder="Type the exact words spoken in your sample, if known." />
+      </label>
       <label className="block rounded-xl border border-dashed border-border bg-background/30 p-3 text-xs text-muted-foreground">
         <span className="font-semibold text-foreground">
           Clone a voice you own or have permission to use

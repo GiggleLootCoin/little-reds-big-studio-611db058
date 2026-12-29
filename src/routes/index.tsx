@@ -63,7 +63,7 @@ function Studio() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<TabId>("home");
   useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 1100);
+    const timer = setTimeout(() => setLoading(false), 1800);
     return () => clearTimeout(timer);
   }, []);
   const go = (next: TabId) => {

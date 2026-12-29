@@ -73,7 +73,7 @@ export function VoiceLabPanel() {
     void loadStoredBuddyVoice().then((stored) => {
       setSavedVoiceAvailable(Boolean(stored));
       if (stored && !localStorage.getItem("lrbgs-buddy-voice-mode")) localStorage.setItem("lrbgs-buddy-voice-mode", "clone");
-    });
+    }).catch(() => setSavedVoiceAvailable(false));
   }, []);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

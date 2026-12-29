@@ -206,7 +206,7 @@ export function VoiceLabPanel() {
         {status}
       </p>
       <Note>
-        Buddy keeps your reference voice in this browser's local storage. The selected free public
+        Buddy keeps your reference voice in private browser storage on this device. The selected free public
         engine receives the sample only for that generation request. Only use voice material you own
         or are authorized to submit.
       </Note>

@@ -81,7 +81,7 @@ export const FREE_RUNNERS: FreeRunner[] = [
     kind: "public",
     description: "Additional ACE-Step public music-generation fallback.",
     capabilities: ["music", "song", "lyrics-to-music"],
-    url: "https://huggingface.co/spaces/ACE-Step/ACE-Step",
+    url: "https://huggingface.co/spaces/ACE-Music/ACE-Step",
     notes: "Fallback only; the live API must remain compatible.",
     priority: 120,
   },

@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Clapperboard, Film, Scissors, SlidersHorizontal, UploadCloud } from "lucide-react";
+import { Clapperboard, Download, Film, LoaderCircle, Scissors, SlidersHorizontal, UploadCloud } from "lucide-react";
 import { Chip, Note, Panel, Readout, StudioButton, StudioSlider } from "./ui";
 import { setStudio, useStudio } from "@/lib/studio-store";
 import { FREE_RUNNERS } from "@/lib/free-runners";
+import { processQRangeAudio } from "@/lib/audio-mix";
+import { FREE_SPACE_IDS, runGradioAll } from "@/lib/gradio-free";
+import { freeArtifactUrl } from "@/lib/free-artifact";
+import { lastSuccessfulFreeSpace } from "@/lib/free-artifact-route";
 
 const runner = (id: string) => FREE_RUNNERS.find((r) => r.id === id);
 
@@ -10,7 +14,32 @@ export function QRangePanel() {
   const studio = useStudio();
   const q = studio.qrange;
   const [saved, setSaved] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [processedUrl, setProcessedUrl] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
+  useEffect(() => () => { if (processedUrl) URL.revokeObjectURL(processedUrl); }, [processedUrl]);
   const update = (patch: Partial<typeof q>) => setStudio({ qrange: { ...q, ...patch } });
+  const process = async () => {
+    if (!studio.audioUrl) {
+      setStatus("Upload an audio track in the Local Files panel first.");
+      return;
+    }
+    setProcessing(true);
+    setStatus("Rendering the QRange mastering chain in your browser…");
+    try {
+      const wav = await processQRangeAudio(studio.audioUrl, q);
+      const nextUrl = URL.createObjectURL(wav);
+      setProcessedUrl((previous) => {
+        if (previous) URL.revokeObjectURL(previous);
+        return nextUrl;
+      });
+      setStatus("QRange render complete. Your processed WAV is ready.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "QRange could not process this audio.");
+    } finally {
+      setProcessing(false);
+    }
+  };
   return (
     <Panel
       eyebrow="Mix core"
@@ -19,8 +48,7 @@ export function QRangePanel() {
       defaultOpen
     >
       <p className="text-sm text-muted-foreground">
-        Local session controls. They are saved as project settings; they do not process audio until
-        a native/browser DSP engine is connected.
+        Real in-browser audio processing: tonal shaping, bus compression and output limiting. Upload a track in Local Files, adjust the chain and render a WAV.
       </p>
       <StudioSlider label="Q range" value={q.range} onChange={(v) => update({ range: v })} />
       <StudioSlider
@@ -53,6 +81,19 @@ export function QRangePanel() {
       >
         {saved ? "Saved locally ✔" : "Save QRange settings"}
       </StudioButton>
+      <StudioButton className="w-full" onClick={() => void process()} disabled={processing || !studio.audioUrl}>
+        {processing ? <LoaderCircle className="size-4 animate-spin" /> : <SlidersHorizontal className="size-4" />}
+        {processing ? "Processing audio…" : "Process uploaded track"}
+      </StudioButton>
+      {processedUrl && (
+        <div className="space-y-2 rounded-xl border border-primary/25 bg-primary/5 p-3">
+          <audio controls src={processedUrl} className="w-full" />
+          <a href={processedUrl} download="reds-qrange-master.wav" className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
+            <Download className="size-4" /> Download processed WAV
+          </a>
+        </div>
+      )}
+      {status && <p className="text-xs text-muted-foreground" role="status">{status}</p>}
     </Panel>
   );
 }
@@ -133,51 +174,55 @@ export function UploadPanel() {
 
 export function LabPanel() {
   const studio = useStudio();
-  const demucs = runner("hf-demucs");
-  const [levels, setLevels] = useState([82, 76, 71, 68]);
-  const names = ["Vocals", "Drums", "Bass", "Other"];
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("Upload a track to separate its vocal and instrumental stems.");
+  const [stems, setStems] = useState<Array<{ name: string; url: string }>>([]);
+  const separate = async () => {
+    if (!studio.audioUrl) {
+      setStatus("Upload an audio track in the Local Files panel first.");
+      return;
+    }
+    setBusy(true);
+    setStems([]);
+    setStatus("Buddy is connecting to a live free stem-separation engine…");
+    try {
+      const response = await fetch(studio.audioUrl);
+      if (!response.ok) throw new Error("The uploaded track could not be read.");
+      const audio = await response.blob();
+      const result = await runGradioAll(FREE_SPACE_IDS.vocalSeparation, "", { audio }, setStatus);
+      const space = lastSuccessfulFreeSpace("vocalSeparation", "nakas/demucs_playground");
+      const urls = result.map((item) => freeArtifactUrl(item, space)).filter((url): url is string => Boolean(url));
+      const unique = [...new Set(urls)];
+      if (unique.length < 2) throw new Error("The separator did not return at least two usable audio stems.");
+      const names = unique.length >= 4 ? ["Vocals", "Drums", "Bass", "Other"] : ["Vocals", "Instrumental"];
+      setStems(unique.map((url, index) => ({ name: names[index] ?? `Stem ${index + 1}`, url })));
+      setStatus("Separation complete. Your real audio stems are ready.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Stem separation failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Panel eyebrow="Audio lab" title="Red'sLab Stem Studio" icon={<Scissors className="size-5" />}>
       <p className="text-sm text-muted-foreground">
-        Local mixer controls plus the best free/open stem separator.
+        Separate an uploaded song into real vocal and backing tracks using a live free engine. Results appear here; no external tab is required.
       </p>
-      {studio.audioUrl ? (
-        <audio controls src={studio.audioUrl} className="w-full" />
-      ) : (
-        <Note>Upload a track above first.</Note>
-      )}
-      <div className="space-y-2">
-        {names.map((name, i) => (
-          <div key={name} className="rounded-xl border border-border bg-background/40 p-3">
-            <div className="mb-2 flex justify-between">
-              <span className="font-display text-sm">{name}</span>
-              <span className="text-xs text-muted-foreground">{levels[i]}%</span>
-            </div>
-            <div className="h-8 overflow-hidden rounded-lg bg-primary/10">
-              {Array.from({ length: 24 }, (_, n) => (
-                <span
-                  key={n}
-                  className="mr-[2px] inline-block w-[3%] rounded-sm bg-primary/60"
-                  style={{ height: `${20 + ((n * 17 + i * 23) % 70)}%` }}
-                />
-              ))}
-            </div>
-            <StudioSlider
-              label="Level"
-              value={levels[i]}
-              onChange={(v) => setLevels((old) => old.map((x, n) => (n === i ? v : x)))}
-              unit="%"
-            />
-          </div>
-        ))}
-      </div>
-      <StudioButton
-        className="w-full"
-        onClick={() => demucs && window.open(demucs.url, "_blank", "noopener,noreferrer")}
-        disabled={!demucs}
-      >
-        Open Demucs free stem separator
+      {studio.audioUrl ? <audio controls src={studio.audioUrl} className="w-full" /> : <Note>Upload a track above first.</Note>}
+      <StudioButton className="w-full" onClick={() => void separate()} disabled={busy || !studio.audioUrl}>
+        {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Scissors className="size-4" />}
+        {busy ? "Separating stems…" : "Separate vocals and instrumental"}
       </StudioButton>
+      {stems.map((stem) => (
+        <div key={stem.url} className="rounded-xl border border-border bg-background/40 p-3">
+          <p className="mb-2 font-display text-sm">{stem.name}</p>
+          <audio controls src={stem.url} className="w-full" />
+          <a href={stem.url} download className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-primary">
+            <Download className="size-3.5" /> Download {stem.name.toLowerCase()}
+          </a>
+        </div>
+      ))}
+      <p className="text-xs text-muted-foreground" role="status">{status}</p>
     </Panel>
   );
 }

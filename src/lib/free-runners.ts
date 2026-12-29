@@ -61,7 +61,7 @@ export const FREE_RUNNERS: FreeRunner[] = [
     kind: "public",
     description: "Open full-song music generation with lyrics, vocals, backing and editing workflows.",
     capabilities: ["music", "song", "lyrics-to-music", "audio-to-audio"],
-    url: "https://huggingface.co/spaces/ACE-Step/Ace-Step-v1.5",
+    url: "https://huggingface.co/spaces/ACE-Music/Ace-Step-v1.5",
     notes: "Primary free music route; current public Space uses ZeroGPU.",
     priority: 160,
   },

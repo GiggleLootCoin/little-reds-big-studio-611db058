@@ -16,16 +16,6 @@ export type FreeRunner = {
  */
 export const FREE_RUNNERS: FreeRunner[] = [
   {
-    id: "hf-qwen3-chat",
-    name: "Qwen3",
-    kind: "public",
-    description: "Official Qwen3 conversational Space for Buddy's primary free cloud brain.",
-    capabilities: ["chat", "conversation", "text-generation", "text"],
-    url: "https://huggingface.co/spaces/Qwen/Qwen3-Demo",
-    notes: "Live Gradio API discovery is required; incompatible endpoints are rejected automatically.",
-    priority: 180,
-  },
-  {
     id: "hf-qwen3-omni-chat",
     name: "Qwen3 Omni",
     kind: "public",

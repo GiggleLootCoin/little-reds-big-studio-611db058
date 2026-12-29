@@ -1,4 +1,5 @@
 import "@/components/studio/studio-home.css";
+import studioLogo from "../../1784996969001.png";
 import { useEffect, useState } from "react";
 import {
   Compass,
@@ -38,8 +39,7 @@ import {
 const TITLE = "Little Red's Big Studio";
 const DESCRIPTION =
   "Little Red's Big Studio — create music, visuals, voices and stories with Buddy.";
-const LOGO =
-  "https://raw.githubusercontent.com/GiggleLootCoin/little-reds-big-studio-611db058/main/1784996969001.png";
+const LOGO = studioLogo;
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [

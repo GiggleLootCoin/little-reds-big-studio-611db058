@@ -73,3 +73,58 @@ export async function mixVocalsWithInstrumental(vocal: Blob | string, instrument
     await probe.close().catch(() => undefined);
   }
 }
+
+
+/**
+ * Render Red's QRange chain in-browser and return a real WAV artifact.
+ * This is a lightweight mastering pass, not a replacement for a dedicated DAW.
+ */
+export async function processQRangeAudio(
+  source: Blob | string,
+  settings: { range: number; warmth: number; glue: number; ceiling: number },
+) {
+  const probe = new AudioContext();
+  try {
+    const buffer = await loadBuffer(probe, source);
+    const sampleRate = Math.min(48000, Math.max(22050, buffer.sampleRate));
+    const channels = Math.min(2, Math.max(1, buffer.numberOfChannels));
+    const offline = new OfflineAudioContext(
+      channels,
+      Math.ceil(buffer.duration * sampleRate),
+      sampleRate,
+    );
+    const input = offline.createBufferSource();
+    input.buffer = buffer;
+
+    const warmth = offline.createBiquadFilter();
+    warmth.type = "lowshelf";
+    warmth.frequency.value = 140;
+    warmth.gain.value = -2 + (Math.max(0, Math.min(100, settings.warmth)) / 100) * 6;
+
+    const qRange = offline.createBiquadFilter();
+    qRange.type = "peaking";
+    qRange.frequency.value = 2800;
+    qRange.Q.value = 0.35 + (Math.max(0, Math.min(100, settings.range)) / 100) * 2.15;
+    qRange.gain.value = 1.25;
+
+    const glue = offline.createDynamicsCompressor();
+    glue.threshold.value = -10 - (Math.max(0, Math.min(100, settings.glue)) / 100) * 14;
+    glue.knee.value = 12;
+    glue.ratio.value = 1.5 + (Math.max(0, Math.min(100, settings.glue)) / 100) * 3.5;
+    glue.attack.value = 0.012;
+    glue.release.value = 0.18;
+
+    const limiter = offline.createDynamicsCompressor();
+    limiter.threshold.value = Math.max(-3, Math.min(0, settings.ceiling));
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.1;
+
+    input.connect(warmth).connect(qRange).connect(glue).connect(limiter).connect(offline.destination);
+    input.start(0);
+    return encodeWav(await offline.startRendering());
+  } finally {
+    await probe.close().catch(() => undefined);
+  }
+}

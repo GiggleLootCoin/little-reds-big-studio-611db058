@@ -4,7 +4,7 @@ import { lastSuccessfulFreeSpace } from "./free-artifact-route";
 import { markProviderFailure } from "./free-provider-policy";
 
 const DEFAULT_SPACES: Record<string, string> = {
-  music: "ACE-Step/Ace-Step-v1.5",
+  music: "ACE-Music/Ace-Step-v1.5",
   image: "hf-applications/Z-Image-Turbo",
   video: "Lightricks/LTX-2-3",
   voiceClone: "Qwen/Qwen3-TTS",

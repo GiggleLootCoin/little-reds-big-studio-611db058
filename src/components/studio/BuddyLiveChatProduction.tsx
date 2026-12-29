@@ -91,7 +91,7 @@ export function BuddyLiveChatProduction() {
     speakingRef.current = true;
     try {
       const reference = await timeout(loadStoredBuddyVoice(), 2500, "voice preference timeout");
-      const clone = localStorage.getItem("lrbgs-buddy-voice-mode") === "clone" && reference;
+      const clone = Boolean(reference) && localStorage.getItem("lrbgs-buddy-voice-mode") !== "preset";
       const logical = clone ? FREE_SPACE_IDS.voiceClone : FREE_SPACE_IDS.voicePreset;
       const result = await timeout(
         runGradio(

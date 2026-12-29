@@ -1,4 +1,5 @@
 import "@/components/studio/studio-home.css";
+import studioLogo from "../../1784996969001.png";
 import { useEffect, useState } from "react";
 import {
   Compass,
@@ -38,8 +39,7 @@ import {
 const TITLE = "Little Red's Big Studio";
 const DESCRIPTION =
   "Little Red's Big Studio — create music, visuals, voices and stories with Buddy.";
-const LOGO =
-  "https://raw.githubusercontent.com/GiggleLootCoin/little-reds-big-studio-611db058/main/1784996969001.png";
+const LOGO = studioLogo;
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -63,7 +63,7 @@ function Studio() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<TabId>("home");
   useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 1100);
+    const timer = setTimeout(() => setLoading(false), 1800);
     return () => clearTimeout(timer);
   }, []);
   const go = (next: TabId) => {
@@ -74,17 +74,37 @@ function Studio() {
     <>
       <AnimatedBackground />
       {loading && (
-        <div className="studio-splash fixed inset-0 z-50 flex flex-col items-center justify-center px-6">
-          <div className="splash-glow" />
-          <img
-            src={LOGO}
-            alt={TITLE}
-            className="relative z-10 w-[min(38rem,88vw)] animate-logo-breathe object-contain"
-          />
-          <div className="mt-8 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[.35em] text-white/55">
-            <span className="size-1.5 animate-pulse rounded-full bg-red-500" /> Buddy is getting the
-            Studio ready <span className="size-1.5 animate-pulse rounded-full bg-red-500" />
+        <div
+          className="studio-splash fixed inset-0 z-[100] flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-5 py-10"
+          role="status"
+          aria-live="polite"
+          aria-label="Little Red's Big Studio is loading"
+        >
+          <div className="splash-grain" aria-hidden="true" />
+          <div className="splash-glow" aria-hidden="true" />
+          <div className="splash-orbit splash-orbit-one" aria-hidden="true" />
+          <div className="splash-orbit splash-orbit-two" aria-hidden="true" />
+          <div className="splash-topline">
+            <span className="splash-live-dot" /> THE CREATIVE STUDIO
           </div>
+          <div className="splash-stage">
+            <div className="splash-buddy">
+              <BuddyAnimatedAssistant status="working" className="splash-buddy-character" />
+            </div>
+            <img
+              src={LOGO}
+              alt={TITLE}
+              className="splash-logo animate-logo-breathe"
+              fetchPriority="high"
+            />
+          </div>
+          <div className="splash-loading-copy">
+            <span className="splash-loading-rule" />
+            <p>Buddy is getting your Studio ready</p>
+            <span className="splash-loading-rule" />
+          </div>
+          <div className="splash-progress" aria-hidden="true"><span /></div>
+          <p className="splash-footnote">MAKE MUSIC · MAKE VISUALS · MAKE IT YOURS</p>
         </div>
       )}
       <header className="studio-header sticky top-0 z-40 border-b border-white/10 bg-[#09050b]/65 backdrop-blur-2xl">

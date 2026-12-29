@@ -226,10 +226,10 @@ export function FreeCreatePanel() {
           "voiceClone",
           {
             ref_audio: referenceVoice,
-            ref_text: "",
+            ref_text: localStorage.getItem("lrbgs-buddy-voice-ref-text") || "",
             target_text: brief.trim() || "Hello from Little Red's Big Studio.",
             language: "English",
-            use_xvector_only: true,
+            use_xvector_only: !(localStorage.getItem("lrbgs-buddy-voice-ref-text") || "").trim(),
             model_size: "1.7B",
           },
           setStatus,

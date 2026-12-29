@@ -4,10 +4,9 @@ import { setBuddyStatus } from "@/lib/buddy-presence";
 import { BuddyPresence } from "@/components/studio/BuddyPresence";
 import { BuddyAnimatedAssistant } from "@/components/studio/BuddyAnimatedAssistant";
 import { cn } from "@/lib/utils";
+import studioLogo from "../../../1784996969001.png";
 
-const ASSET_HOST = "https://littleredsbigstudio.lovable.app";
-const LOGO_URL = `${ASSET_HOST}/__l5e/assets-v1/16f5a992-d713-465f-92b1-1c25513454ff/littlered-logo.png`;
-const BACKGROUND_URL = `${ASSET_HOST}/__l5e/assets-v1/0f86dd41-b96b-4c62-bf5b-f6f3b85f0556/red-moon-bg.png`;
+const LOGO_URL = studioLogo;
 const TASKS: { task: BuddyTask; title: string; copy: string; icon: typeof Music2 }[] = [
   {
     task: "music",
@@ -50,12 +49,6 @@ const TASKS: { task: BuddyTask; title: string; copy: string; icon: typeof Music2
 export function BuddyWelcome({ onChoose }: { onChoose: (task: BuddyTask) => void }) {
   return (
     <section className="relative isolate overflow-hidden rounded-[2rem] border border-primary/35 bg-black shadow-[0_30px_100px_oklch(0_0_0_/_0.48)]">
-      <img
-        src={BACKGROUND_URL}
-        alt=""
-        aria-hidden
-        className="absolute inset-0 h-full w-full object-cover opacity-50"
-      />
       <div className="absolute inset-0 bg-[linear-gradient(110deg,oklch(0.04_0.02_20_/_0.98)_5%,oklch(0.08_0.025_20_/_0.72)_55%,oklch(0.12_0.06_20_/_0.35)_100%)]" />
       <div className="paint-drip-field absolute inset-x-0 top-0 z-10 h-14" aria-hidden />
       <div className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-primary/20 blur-3xl" />

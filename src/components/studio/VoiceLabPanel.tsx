@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LoaderCircle, Mic2, Play, Save, Sparkles } from "lucide-react";
 import { FREE_SPACE_IDS, runGradio } from "@/lib/gradio-free";
 import { freeArtifactUrl } from "@/lib/free-artifact";
@@ -66,6 +66,15 @@ export function VoiceLabPanel() {
     "Hello. I'm Buddy, and I'm ready to make something brilliant with you.",
   );
   const [reference, setReference] = useState<File | null>(null);
+  const [referenceText, setReferenceText] = useState("");
+  const [savedVoiceAvailable, setSavedVoiceAvailable] = useState(false);
+  useEffect(() => {
+    setReferenceText(localStorage.getItem("lrbgs-buddy-voice-ref-text") || "");
+    void loadStoredBuddyVoice().then((stored) => {
+      setSavedVoiceAvailable(Boolean(stored));
+      if (stored && !localStorage.getItem("lrbgs-buddy-voice-mode")) localStorage.setItem("lrbgs-buddy-voice-mode", "clone");
+    }).catch(() => setSavedVoiceAvailable(false));
+  }, []);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Choose a voice or upload a voice sample.");
@@ -118,10 +127,10 @@ export function VoiceLabPanel() {
         "/generate_voice_clone",
         {
           ref_audio: reference,
-          ref_text: "",
+          ref_text: referenceText.trim(),
           target_text: text,
           language: "English",
-          use_xvector_only: true,
+          use_xvector_only: !referenceText.trim(),
           model_size: "1.7B",
         },
         setStatus,
@@ -169,6 +178,10 @@ export function VoiceLabPanel() {
         className="w-full rounded-xl border border-border bg-background/60 p-3 text-sm"
         placeholder="What should Buddy say?"
       />
+      <label className="block rounded-xl border border-border bg-background/30 p-3 text-xs text-muted-foreground">
+        <span className="font-semibold text-foreground">Sample transcript (optional, improves cloning)</span>
+        <textarea value={referenceText} onChange={(event) => { setReferenceText(event.target.value); localStorage.setItem("lrbgs-buddy-voice-ref-text", event.target.value); }} rows={2} className="mt-2 w-full rounded-lg border border-border bg-background p-2 text-sm" placeholder="Type the exact words spoken in your sample, if known." />
+      </label>
       <label className="block rounded-xl border border-dashed border-border bg-background/30 p-3 text-xs text-muted-foreground">
         <span className="font-semibold text-foreground">
           Clone a voice you own or have permission to use
@@ -180,10 +193,18 @@ export function VoiceLabPanel() {
           onChange={(e) => {
             const file = e.target.files?.[0] ?? null;
             setReference(file);
-            if (file) void storeReference(file).catch(() => undefined);
+            if (file) {
+              setSavedVoiceAvailable(true);
+              void storeReference(file).catch(() => undefined);
+            }
           }}
         />
       </label>
+      {savedVoiceAvailable && (
+        <StudioButton variant="ghost" onClick={() => { localStorage.setItem("lrbgs-buddy-voice-mode", "clone"); setStatus("Your saved creator voice is selected as Buddy’s default voice."); }}>
+          <Mic2 className="size-4" /> Use my saved creator voice
+        </StudioButton>
+      )}
       <StudioButton variant="ghost" onClick={() => void clone()} disabled={busy || !reference}>
         {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}{" "}
         Create clone preview
@@ -200,7 +221,7 @@ export function VoiceLabPanel() {
         {status}
       </p>
       <Note>
-        Buddy keeps your reference voice in this browser's local storage. The selected free public
+        Buddy keeps your reference voice in private browser storage on this device. The selected free public
         engine receives the sample only for that generation request. Only use voice material you own
         or are authorized to submit.
       </Note>

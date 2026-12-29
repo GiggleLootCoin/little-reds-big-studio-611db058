@@ -91,14 +91,14 @@ export function BuddyLiveChatProduction() {
     speakingRef.current = true;
     try {
       const reference = await timeout(loadStoredBuddyVoice(), 2500, "voice preference timeout");
-      const clone = localStorage.getItem("lrbgs-buddy-voice-mode") === "clone" && reference;
+      const clone = Boolean(reference) && localStorage.getItem("lrbgs-buddy-voice-mode") !== "preset";
       const logical = clone ? FREE_SPACE_IDS.voiceClone : FREE_SPACE_IDS.voicePreset;
       const result = await timeout(
         runGradio(
           logical,
           "",
           clone
-            ? { ref_audio: reference, ref_text: "", target_text: text, language: "English", use_xvector_only: true, model_size: "1.7B" }
+            ? { ref_audio: reference, ref_text: localStorage.getItem("lrbgs-buddy-voice-ref-text") || "", target_text: text, language: "English", use_xvector_only: !(localStorage.getItem("lrbgs-buddy-voice-ref-text") || "").trim(), model_size: "1.7B" }
             : { text, language: "English", speaker: localStorage.getItem("lrbgs-buddy-voice-preset") || "Ryan", instruct: "Natural, warm, conversational delivery. Speak like a real creative partner, with varied pacing and pauses." },
           setStatus,
         ),
@@ -201,9 +201,7 @@ export function BuddyLiveChatProduction() {
         void (async () => {
           setStatus("Buddy is understanding you…");
           try {
-            let text = "";
-            try { text = textOf(await timeout(runLocalSpeechToText(blob), STT_TIMEOUT, "local Whisper timed out")); } catch { /* remote below */ }
-            if (!text) text = textOf(await timeout(runGradio("speechToText", "", { audio: blob }, setStatus), STT_TIMEOUT, "free speech recognition timed out"));
+            const text = textOf(await timeout(runLocalSpeechToText(blob), STT_TIMEOUT, "Buddy's speech recognition timed out"));
             if (!text) throw new Error("I didn't catch that. Try speaking again.");
             await answer(text, true);
           } catch (error) {

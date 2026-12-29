@@ -4,7 +4,7 @@ import { lastSuccessfulFreeSpace } from "./free-artifact-route";
 import { markProviderFailure } from "./free-provider-policy";
 
 const DEFAULT_SPACES: Record<string, string> = {
-  music: "ACE-Step/Ace-Step-v1.5",
+  music: "ACE-Music/Ace-Step-v1.5",
   image: "hf-applications/Z-Image-Turbo",
   video: "Lightricks/LTX-2-3",
   voiceClone: "Qwen/Qwen3-TTS",
@@ -24,7 +24,8 @@ export async function runFreeMedia(
     try {
       const result = await runGradio(logical, "", input, onStatus);
       const space = lastSuccessfulFreeSpace(logical, DEFAULT_SPACES[logical]);
-      const url = freeArtifactUrl(result, space);
+      const artifact = logical === "voiceSwap" && space === "Plachta/Seed-VC" && Array.isArray(result) && result.length > 1 ? result[1] : result;
+      const url = freeArtifactUrl(artifact, space);
       if (url) return { result, url, space };
       const providerId = `${logical}:${space}`;
       markProviderFailure(providerId, new Error("Provider returned no usable media artifact."));

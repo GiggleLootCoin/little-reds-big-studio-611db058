@@ -239,7 +239,7 @@ function build(spec: Endpoint, logical: LogicalId, input: InputMap) {
     if (value !== undefined && value !== null) return value;
     const fallback = scalarDefault(p);
     if (fallback !== undefined) return fallback;
-    if (p.optional || p.parameter_has_default || hidden(p)) return false;
+    if (p.optional || p.parameter_has_default || hidden(p)) return p.default ?? null;
     throw new Error(`Missing required input: ${p.parameter_name ?? p.label ?? "unknown"}`);
   });
 }
@@ -264,7 +264,7 @@ async function runOne(logical: LogicalId, space: string, preferred: string | und
   const candidates = Object.entries(map)
     .filter(([, spec]) => compatible(spec, logical, input))
     .map(([endpoint, spec]) => ({ endpoint, spec, score: score(spec, endpoint, logical, input) }))
-    .filter((candidate) => candidate.score > -20)
+    .filter((candidate) => candidate.score >= 12)
     .sort((a, b) => b.score - a.score);
   const selected = preferred && map[preferred] && compatible(map[preferred], logical, input) ? { endpoint: preferred, spec: map[preferred] } : candidates[0];
   if (!selected) throw new Error(`${space}: no compatible endpoint for ${logical}.`);

@@ -2,13 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Clapperboard, Download, Film, LoaderCircle, Scissors, SlidersHorizontal, UploadCloud } from "lucide-react";
 import { Chip, Note, Panel, Readout, StudioButton, StudioSlider } from "./ui";
 import { setStudio, useStudio } from "@/lib/studio-store";
-import { FREE_RUNNERS } from "@/lib/free-runners";
 import { processQRangeAudio } from "@/lib/audio-mix";
 import { FREE_SPACE_IDS, runGradioAll } from "@/lib/gradio-free";
 import { freeArtifactUrl } from "@/lib/free-artifact";
 import { lastSuccessfulFreeSpace } from "@/lib/free-artifact-route";
+import { runFreeMedia } from "@/lib/free-generation";
 
-const runner = (id: string) => FREE_RUNNERS.find((r) => r.id === id);
 
 export function QRangePanel() {
   const studio = useStudio();
@@ -283,36 +282,67 @@ export function StoryboardPanel() {
 
 export function VideoPanel() {
   const studio = useStudio();
-  const ltx = runner("hf-ltx-23");
-  const prompt = studio.storyboard || studio.direction || "Create a cinematic music-video sequence";
-  const open = async () => {
-    try {
-      await navigator.clipboard.writeText(prompt);
-    } catch {
-      /* optional */
+  const [image, setImage] = useState<File | null>(null);
+  const [prompt, setPrompt] = useState(studio.storyboard || studio.direction || "Cinematic music-video shot with natural motion and smooth camera movement");
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("Add a visual anchor and Buddy will generate a video here.");
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const generate = async () => {
+    if (!image) {
+      setStatus("Choose an image first. Buddy uses it to anchor the video.");
+      return;
     }
-    if (ltx) window.open(ltx.url, "_blank", "noopener,noreferrer");
+    setBusy(true);
+    setVideoUrl(null);
+    setStatus("Buddy is connecting to the best available free video engine…");
+    try {
+      const result = await runFreeMedia("video", {
+        input_image: image,
+        prompt: prompt.trim() || "Cinematic music-video shot with natural motion and smooth camera movement",
+        duration: 3,
+        enhance_prompt: true,
+        seed: Math.floor(Math.random() * 2147483647),
+        randomize_seed: true,
+        height: 1024,
+        width: 1536,
+      }, setStatus);
+      setVideoUrl(result.url);
+      setStatus("Your video has been generated and is ready to play.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Video generation failed. Try again shortly.");
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <Panel eyebrow="Video" title="Free Video Generation" icon={<Film className="size-5" />}>
       <p className="text-sm text-muted-foreground">
-        Your phone prepares the prompt; LTX 2.3 performs the heavy generation on free public GPU
-        capacity. The Studio's main Create panel can run the live endpoint directly.
+        Generate an actual image-to-video result inside the Studio. Buddy automatically tries compatible free public engines and reports when none can complete the job.
       </p>
-      <Note>
-        <Readout label="Engine" value={ltx?.name ?? "LTX 2.3"} />
-        <Readout label="Cost" value="Free public route" />
-        <Readout label="API key" value="None" />
-      </Note>
+      <label className="block rounded-xl border border-dashed border-border bg-background/40 p-3 text-xs text-muted-foreground">
+        <span className="mb-2 block font-semibold text-foreground">Visual anchor image</span>
+        <input type="file" accept="image/*" className="block w-full" onChange={(event) => setImage(event.target.files?.[0] ?? null)} />
+      </label>
       <textarea
         value={prompt}
-        readOnly
-        rows={8}
-        className="w-full rounded-xl border border-border bg-background/60 p-3 text-xs"
+        onChange={(event) => setPrompt(event.target.value)}
+        rows={5}
+        className="w-full rounded-xl border border-border bg-background/60 p-3 text-sm"
+        placeholder="Describe the movement, camera and mood…"
       />
-      <StudioButton className="w-full" onClick={() => void open()} disabled={!ltx}>
-        Copy prompt & open free video engine
+      <StudioButton className="w-full" onClick={() => void generate()} disabled={busy || !image}>
+        {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Film className="size-4" />}
+        {busy ? "Generating video…" : "Generate video"}
       </StudioButton>
+      {videoUrl && (
+        <div className="space-y-2 rounded-xl border border-primary/25 bg-primary/5 p-3">
+          <video src={videoUrl} controls playsInline className="w-full rounded-lg" />
+          <a href={videoUrl} download className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
+            <Download className="size-3.5" /> Save video
+          </a>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground" role="status">{status}</p>
     </Panel>
   );
 }

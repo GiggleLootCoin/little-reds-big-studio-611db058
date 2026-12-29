@@ -67,7 +67,14 @@ export function VoiceLabPanel() {
   );
   const [reference, setReference] = useState<File | null>(null);
   const [referenceText, setReferenceText] = useState("");
-  useEffect(() => { setReferenceText(localStorage.getItem("lrbgs-buddy-voice-ref-text") || ""); }, []);
+  const [savedVoiceAvailable, setSavedVoiceAvailable] = useState(false);
+  useEffect(() => {
+    setReferenceText(localStorage.getItem("lrbgs-buddy-voice-ref-text") || "");
+    void loadStoredBuddyVoice().then((stored) => {
+      setSavedVoiceAvailable(Boolean(stored));
+      if (stored && !localStorage.getItem("lrbgs-buddy-voice-mode")) localStorage.setItem("lrbgs-buddy-voice-mode", "clone");
+    });
+  }, []);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Choose a voice or upload a voice sample.");
@@ -186,10 +193,18 @@ export function VoiceLabPanel() {
           onChange={(e) => {
             const file = e.target.files?.[0] ?? null;
             setReference(file);
-            if (file) void storeReference(file).catch(() => undefined);
+            if (file) {
+              setSavedVoiceAvailable(true);
+              void storeReference(file).catch(() => undefined);
+            }
           }}
         />
       </label>
+      {savedVoiceAvailable && (
+        <StudioButton variant="ghost" onClick={() => { localStorage.setItem("lrbgs-buddy-voice-mode", "clone"); setStatus("Your saved creator voice is selected as Buddy’s default voice."); }}>
+          <Mic2 className="size-4" /> Use my saved creator voice
+        </StudioButton>
+      )}
       <StudioButton variant="ghost" onClick={() => void clone()} disabled={busy || !reference}>
         {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}{" "}
         Create clone preview
